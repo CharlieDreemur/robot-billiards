@@ -1,8 +1,0 @@
-* text=auto eol=lf
-*.csv -text
-*.mp4 binary
-*.gif binary
-*.png binary
-*.stl binary
-*.obj -text
-panda/** -text

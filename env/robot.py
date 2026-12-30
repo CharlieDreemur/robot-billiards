@@ -3,13 +3,9 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 import math
 
-import cv2
 import mujoco as mj
 import numpy as np
-from scipy.interpolate import CubicSpline
-from scipy.spatial.transform import Rotation
 
-import policy
 from billiards_table import add_table
 
 ROOT = Path(__file__).resolve().parent
@@ -135,91 +131,10 @@ def draw(renderer,d,cam):
     return renderer.render()
 
 
-def sense(m,renderer,balls):
-    # Camera exposure while the arm is parked behind the table.
-    parked=initialize(m,balls,PARK)
-    rgb=draw(renderer,parked,"top")
-    angle,speed,mode,paths=policy.play(rgb)
-    w=paths[0][0]
-    # Fixed pixel-center and overhead lighting compensation.
-    white=point(w.real+1.55,w.imag-.2)
-    # Extra energy for sliding after a rail reverses the linear velocity
-    # but the spin still points the old way.
-    drive=float(speed)*(1.42 if mode=="翻袋" else 1.)
-    return white, -float(angle),drive,mode,rgb
-
-
-def solve_ik(m,d,pos,rot):
-    """Damped least squares on the cue face frame, optimizing seven joints."""
-    J=np.zeros((6,m.nv))
-    for _ in range(45):
-        mj.mj_kinematics(m,d)
-        mj.mj_comPos(m,d)
-        # Site pose from the tool body (no contacts or dynamics modified).
-        cue=d.body("cue")
-        M=cue.xmat.reshape(3,3)
-        tip=cue.xpos+LENGTH*M[:,0]
-        err=np.r_[pos-tip,Rotation.from_matrix(rot@M.T).as_rotvec()]
-        if np.linalg.norm(err)<1e-7:
-            return d.qpos[:7].copy()
-        mj.mj_jac(m,d,J[:3],J[3:],tip,cue.id)
-        j=J[:,:7]
-        dq=j.T@np.linalg.solve(j@j.T+1e-5*np.eye(6),err)
-        d.qpos[:7]=np.clip(d.qpos[:7]+dq/max(1.,np.linalg.norm(dq)/.22),
-                           m.jnt_range[:7,0]+.006,m.jnt_range[:7,1]-.006)
-    raise ValueError("IK out of reach")
-
-
-def smooth(x):
-    t=min(max(x,0.),1.)
-    return t**3*(10-15*t+6*t*t)
-
-
-def trajectory(m,white,yaw,speed,*,pose=None):
-    axis=ARRAY([math.cos(yaw),math.sin(yaw),0.])
-    rot=np.column_stack((axis,[axis[1],-axis[0],0.],[0.,0.,-1.]))
-    if pose is not None:
-        pitch,roll,q0=pose
-        rot=rot@Rotation.from_euler("YX",[-pitch,roll]).as_matrix()
-    impact=white-R*rot[:,0]
-    swing=.068
-    tip_speed=.40*speed
-    duration=2*swing*1.875/tip_speed
-    t0=1.38
-    t1=t0+duration
-    def path(t):
-        z=.15*(1-smooth((t-.10)/.72))+.145*smooth((t-t1-.08)/.60)
-        x=-.024-.044*smooth((t-.85)/.44)+2*swing*smooth((t-t0)/duration)
-        x-=.092*smooth((t-t1-.06)/.62)
-        return impact+axis*x+ARRAY([0,0,z])
-    ik=mj.MjData(m)
-    # Pick the equivalent wrist rotation inside the joint limits.
-    seeds = ([q0] if pose is not None else
-             [[0,-.3,0,-2.1,0,1.8,w] for w in (-.785,1.5,-2.)])
-    for initial in seeds:
-        ik.qpos[:7]=initial
-        try:
-            solve_ik(m,ik,path(0),rot)
-            break
-        except ValueError:
-            continue
-    else:
-        raise ValueError("Initial pose out of reach")
-    ts=np.arange(0,t1+1.0,.02)
-    targets=np.array([solve_ik(m,ik,path(t),rot) for t in ts])
-    lead=np.arange(0,APPROACH,.02)
-    entry=np.array([PARK+(targets[0]-PARK)*smooth(t/APPROACH) for t in lead])
-    ref=CubicSpline(np.r_[lead,ts+APPROACH],np.vstack((entry,targets)),bc_type="clamped")
-    return ref,APPROACH+t0+duration/2,APPROACH+ts[-1]
-
-
-def execute(m,balls,command,*,seconds=7.,idle=False):
-    """Run with actuator torques only. Free joints are set once at reset."""
-    white,yaw,speed=command[:3]
-    ref,hit,end=command[5] if len(command)>5 else trajectory(m,white,yaw,speed)
+def execute(m,balls,motion,*,seconds=7.):
+    ref,hit,end=motion
     d=initialize(m,balls,ref(0))
     time=np.minimum(np.arange(round((seconds+APPROACH)/STEP))*STEP,end)
-    if idle:time=np.minimum(time,APPROACH+1.35)
     q,v,a=[ref(time,i) for i in range(3)]
     accel=np.zeros(m.nv)
     torque=np.zeros(m.nv)
