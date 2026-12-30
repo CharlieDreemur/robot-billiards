@@ -2,11 +2,9 @@
 
 **593 of 600 layouts solved (98.83%)** on the original MuJoCo benchmark. A Franka Panda gets one calibrated overhead RGB frame and one shot to pocket the red ball while keeping every other ball on the table.
 
-[4,233-byte policy](five.py) · [Readable Python](five_readable.py) · [19.9 s demo](compact/jepa_4233.mp4) · [All 600 trials](five_trials.csv) · [Replay viewer](compact/compare.html)
+[4,233-byte policy](five.py) · [Readable Python](five_readable.py) · [All 600 trials](five_trials.csv) · [Replay viewer](compact/compare.html)
 
-![A simulated Franka Panda hits the cue ball into a yellow ball, which sends the red off the cushion into a pocket.](compact/last-shot.gif)
-
-*In 35 successful trials the cue ball never touched the red. This is one of four combination banks. To replay it, use `dense 918240612`.*
+**35 successful shots without touching the red.** In four of them the cue ball hit a yellow ball, the yellow hit the red, and the red banked off a cushion into a pocket. Replay one of these shots with `dense 918240612`.
 
 ## What fits in five lines?
 
@@ -41,7 +39,7 @@ The replay compares all saved fields for this shot, including the contact sequen
 | `python five_eval.py --benchmark rerun.csv --jobs 2` | Simulate all 600 layouts again and write a new CSV |
 | `python render_demo.py` | Render the seven-shot film to `rendered.mp4` using FFmpeg with libx264 and Arial or DejaVu fonts |
 
-To inspect individual trajectories, open [compact/compare.html](compact/compare.html) locally after cloning. It includes the video, offline playback, CSV export and all three policy files. The controls are in Chinese. The left table shows the released policy. The right table shows the smaller 3,886-byte variant. The 2D playback interpolates recorded ball positions. The film shows rendered MuJoCo states at 1.5× speed.
+To inspect individual trajectories, open [compact/compare.html](compact/compare.html) locally after cloning. It includes offline playback, CSV export and all three policy files. The controls are in Chinese. The left table shows the released policy. The right table shows the smaller 3,886-byte variant. The 2D playback interpolates recorded ball positions.
 
 ## The benchmark
 
@@ -66,15 +64,15 @@ The [recorded contacts](five_trials.csv) break down into **534 direct shots, 31 
 
 The [4,494-byte reference](compact/five_4494.py) and the released 4,233-byte policy produced identical stroke commands and outcomes on all 600 layouts. The [3,886-byte variant](compact/five_3886.py) achieved 578/600.
 
-### Which shots are scored?
+### Try these layouts
 
-The opening J, E, P and A shots are [a separate choreographed sequence](social.py) with prescribed shot families. They do not contribute to the benchmark. The final three clips use `five.py` and come from successful trials in the original set.
+Use `python compact/compare.py --case GROUP SEED` to rerun one of the following scored shots. The separate [JEPA demonstration](social.py) uses four prescribed shot families and does not count towards the 600 trials.
 
-| Video start | Group and seed | Route |
-| --- | --- | --- |
-| 12.00 s | `full 918240611` | Cue ball hits the cushion first |
-| 14.57 s | `full 918240711` | Red ball banks off a cushion |
-| 17.43 s | `dense 918240612` | Yellow sends the red off the cushion into a pocket |
+| Group and seed | Route |
+| --- | --- |
+| `full 918240611` | Cue ball hits the cushion first |
+| `full 918240711` | Red ball banks off a cushion |
+| `dense 918240612` | Yellow sends the red off the cushion into a pocket |
 
 ## Credits
 
