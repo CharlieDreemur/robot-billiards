@@ -10,7 +10,7 @@ from pathlib import Path
 from tokenize import NEWLINE, tokenize
 
 ROOT = Path(__file__).resolve().parent
-DIGEST = "6f724b6a4c3276cd71acdd35ca3f3d0026cffe61b6770d1ec21f1128084a04df"
+DIGEST = "cae2a4e697188682119134cbb182c7814fab2144e97d17940ed45f6f1b4d4764"
 
 
 def check(condition, message):

@@ -15,8 +15,8 @@ sys.path.insert(0, str(ROOT))
 import five_eval as rig
 
 FILES = {
-    4233: (ROOT / "five.py", ROOT / "five_trials.csv"),
-    4494: (HERE / "five_4494.py", HERE / "original_trials.csv"),
+    4494: (ROOT / "five.py", ROOT / "five_trials.csv"),
+    4233: (HERE / "five_4233.py", HERE / "five_4233_trials.csv"),
     3886: (HERE / "five_3886.py", HERE / "five_3886_trials.csv"),
 }
 
@@ -73,10 +73,10 @@ def shot_type(row):
 
 def compare():
     runs = {n: read(n) for n in FILES}
-    if len({r["xy"] for r in runs[4233].values()}) != len(runs[4233]):
+    if len({r["xy"] for r in runs[4494].values()}) != len(runs[4494]):
         raise ValueError("Repeated starting layout")
-    routes = Counter(map(shot_type, runs[4233].values()))
-    print("4233 B shot types", dict(routes))
+    routes = Counter(map(shot_type, runs[4494].values()))
+    print("4494 B shot types", dict(routes))
     print("Wins without cue-to-red contact", sum(v for k, v in routes.items() if "combo" in k))
     diffs = Counter()
     for key, old in runs[4494].items():
@@ -113,7 +113,7 @@ def rerun(args):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--size", type=int, choices=FILES, default=4233)
+    cli.add_argument("--size", type=int, choices=FILES, default=4494)
     cli.add_argument("--first", type=int, default=rig.FIRST)
     cli.add_argument("--jobs", type=int, default=2)
     task = cli.add_mutually_exclusive_group()
