@@ -2,6 +2,8 @@
 
 **98.83% success across 600 randomized layouts.** A Franka Panda in MuJoCo gets one overhead RGB frame and one shot to pocket the red ball while keeping every other ball on the table.
 
+**Live demo** · <https://cuelab-robotics.github.io/> — Drag the balls and click **Take the shot**.
+
 [**Read the 4,494-byte policy**](solution.py) · [**Download the 20-second demo with sound**](https://raw.githubusercontent.com/CharlieDreemur/robot-billiards/main/env/jepa_20s.mp4) · [All 600 shot records](https://github.com/CharlieDreemur/robot-billiards/blob/80e161f1d43ba98a819a179b86bdaf2e2de72d35/five_trials.csv)
 
 [![A simulated Panda arm plays pool. The final pair shows two ways to bank the same red ball into the same pocket.](env/demo.webp)](https://raw.githubusercontent.com/CharlieDreemur/robot-billiards/main/env/jepa_20s.mp4)
